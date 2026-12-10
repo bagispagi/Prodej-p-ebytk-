@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prodej potravinových přebytků — Interaktivní prototyp (TO-BE)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    /* Jemný efekt zvýšeného jasu displeje u voucheru (NFR-03) */
+    .high-brightness-glow {
+      box-shadow: 0 0 28px rgba(250, 204, 21, 0.35), 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+      border-color: #facc15;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col pb-44">
+
+  <!-- Horní lišta -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          ♻️
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">
+            Prodej potravinových přebytků — Interaktivní prototyp (TO-BE)
+          </h1>
+          <p class="text-xs text-slate-500">
+            OMO1 (Ú6) • Trasovatelnost na analytické zadání Ú5 (FR-01–FR-09, UC-01–UC-04, ST-01–ST-04)
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 self-start sm:self-auto">
+        <span id="global-status-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+          Stav nabídky: Nepublikováno (DRAFT)
+        </span>
+        <button onclick="resetDemoData()" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white transition shadow-sm cursor-pointer">
+          Resetovat demo data
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigace mezi 3 rolemi (bazény a dráhy z TO-BE) -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <nav class="flex space-x-1 overflow-x-auto border-t border-slate-100 pt-2" aria-label="Role v systému">
+        <button id="tab-btn-1" onclick="switchTab(1)" class="tab-btn px-4 py-2.5 text-sm font-semibold rounded-t-lg border-b-2 transition whitespace-nowrap cursor-pointer">
+          1. Vedoucí provozovny (Šablony POS)
+        </button>
+        <button id="tab-btn-2" onclick="switchTab(2)" class="tab-btn px-4 py-2.5 text-sm font-semibold rounded-t-lg border-b-2 transition whitespace-nowrap cursor-pointer">
+          2. Obsluha podniku (Pokladna POS)
+        </button>
+        <button id="tab-btn-3" onclick="switchTab(3)" class="tab-btn px-4 py-2.5 text-sm font-semibold rounded-t-lg border-b-2 transition whitespace-nowrap cursor-pointer">
+          3. Zákazník (Mobilní aplikace)
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hlavní pracovní plocha -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
+
+    <!-- Globální informační / chybový banner -->
+    <div id="toast-banner" class="hidden mb-5 p-4 rounded-xl border text-sm font-medium flex items-center justify-between shadow-sm transition-all">
+      <span id="toast-message"></span>
+      <button onclick="hideToast()" class="ml-4 text-xs underline opacity-75 hover:opacity-100 cursor-pointer">Zavřít</button>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- ZÁLOŽKA 1: VEDOUCÍ PROVOZOVNY (UC-01, FR-01)                           -->
+    <!-- ===================================================================== -->
+    <section id="tab-panel-1" class="tab-panel hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md">UC-01 • FR-01</span>
+              <h2 class="text-lg font-bold text-slate-900 mt-1">Nastavení gramážních a cenových šablon v POS</h2>
+              <p class="text-sm text-slate-500">Nahrazuje neoficiální balení „od oka“ závazným standardem pro obsluhu.</p>
+            </div>
+          </div>
+
+          <form id="template-form" onsubmit="saveTemplate(event)" class="space-y-4 mt-4">
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Název kategorie balíčku</label>
+              <input type="text" id="tpl-name" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Minimální gramáž balíčku (g)</label>
+                <input type="number" id="tpl-min-weight" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <p class="text-xs text-slate-400 mt-1">Slouží pro automatický výpočet počtu kusů v POS.</p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Maximální gramáž balíčku (g)</label>
+                <input type="number" id="tpl-max-weight" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <p class="text-xs text-slate-400 mt-1">Horní limit proti přeplňování krabiček.</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Původní plná hodnota (Kč)</label>
+                <input type="number" id="tpl-orig-price" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Zlevněná prodejní cena (Kč)</label>
+                <input type="number" id="tpl-sale-price" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+
+            <div id="tpl-error" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium"></div>
+
+            <div class="pt-2 flex items-center gap-3">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+                Uložit aktivní šablonu
+              </button>
+              <span id="tpl-saved-badge" class="hidden text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
+                ✓ Šablona uložena v databázi POS
+              </span>
+            </div>
+          </form>
+        </div>
+
+        <!-- Pravý panel: Náhled datového objektu PackageTemplate -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Datový objekt TO-BE</span>
+            <h3 class="text-base font-bold text-slate-900 mt-1">Gramážní a cenová šablona</h3>
+            <p class="text-xs text-slate-500 mb-4">Entita: <code class="font-mono text-emerald-700">PackageTemplate</code></p>
+
+            <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2.5 text-sm">
+              <div class="flex justify-between">
+                <span class="text-slate-500">Název:</span>
+                <span id="preview-tpl-name" class="font-semibold text-slate-900 text-right"></span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500">Cílová hmotnost:</span>
+                <span id="preview-tpl-weight" class="font-mono font-semibold text-slate-900"></span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500">Původní cena:</span>
+                <span id="preview-tpl-orig" class="line-through text-slate-400"></span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500">Prodejní cena:</span>
+                <span id="preview-tpl-sale" class="font-bold text-emerald-700"></span>
+              </div>
+              <div class="flex justify-between pt-2 border-t border-slate-200">
+                <span class="text-slate-500">Stav šablony:</span>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">AKTIVNÍ</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+            <strong>Tip pro testování:</strong> Zkuste zadat prodejní cenu vyšší nebo stejnou jako původní hodnotu (např. 200 Kč) pro ověření validační výjimky <em>UC-01 (A1)</em>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ZÁLOŽKA 2: OBSLUHA PODNIKU — POKLADNA POS (UC-02, UC-04, ST-01..04)   -->
+    <!-- ===================================================================== -->
+    <section id="tab-panel-2" class="tab-panel hidden space-y-6">
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- KROK A: Automatický výpočet & Potvrzení na 1 kliknutí -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-md">ST-01 + UC-02 • FR-02, FR-03, FR-04</span>
+            <span class="text-xs text-slate-400 font-mono">POS Automatizace</span>
+          </div>
+          <h2 class="text-lg font-bold text-slate-900">A) Výpočet přebytků a publikace přes API</h2>
+          <p class="text-xs text-slate-500 mb-4">90 min před zavíračkou POS automaticky vyhodnotí neprodané položky ze skladu.</p>
+
+          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+            <div>
+              <div class="flex justify-between text-xs font-medium text-slate-600 mb-1">
+                <span>Neprodané položky na skladě POS (g):</span>
+                <span id="pos-unsold-label" class="font-mono font-bold text-slate-900">2 300 g</span>
+              </div>
+              <input type="range" id="pos-unsold-slider" min="0" max="4500" step="50" value="2300" oninput="updateUnsoldWeight(this.value)" class="w-full accent-blue-600 cursor-pointer" />
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-slate-200">
+              <div>
+                <p class="text-xs text-slate-500">Návrh počtu balíčků (po <span id="pos-min-w-ref">450</span> g):</p>
+                <p class="text-2xl font-bold text-slate-900"><span id="pos-proposed-qty">5</span> ks</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="adjustProposedQty(-1)" class="w-10 h-10 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 font-bold text-lg shadow-sm cursor-pointer" title="Snížit počet (UC-02 A1)">−</button>
+                <button onclick="adjustProposedQty(1)" class="w-10 h-10 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 font-bold text-lg shadow-sm cursor-pointer" title="Zvýšit počet">+</button>
+              </div>
+            </div>
+          </div>
+
+          <button onclick="publishOfferToApp()" class="mt-4 w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition cursor-pointer">
+            Potvrdit a publikovat nabídku přes API (1 kliknutí)
+          </button>
+
+          <!-- Karta s instrukcemi k balení (FR-04) -->
+          <div id="packing-checklist-card" class="hidden mt-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+            <div class="flex items-start gap-2.5">
+              <span class="text-lg">📦</span>
+              <div class="text-xs space-y-1">
+                <p class="font-bold text-sm">Instrukce pro kompletaci balíčků (FR-04)</p>
+                <p id="packing-checklist-text"></p>
+                <p class="text-emerald-700">✓ Nabídka byla odeslána do mobilní aplikace (<code class="font-mono">POST /api/offers</code>).</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KROK B: Výdej balíčků (QR / Záložní PIN) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-md">UC-04 • FR-07, AK-04</span>
+            <span class="text-xs text-slate-400 font-mono">Pokladní terminál</span>
+          </div>
+          <h2 class="text-lg font-bold text-slate-900">B) Výdej balíčku (QR kód / 4místný PIN)</h2>
+          <p class="text-xs text-slate-500 mb-4">Naskenujte QR kód zákazníka nebo při selhání čtečky zadejte 4místný PIN.</p>
+
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">4místný záložní PIN nebo QR token rezervace</label>
+              <div class="flex gap-2">
+                <input type="text" id="pos-pin-input" maxlength="12" placeholder="Např. 4821" class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono text-base font-bold tracking-widest uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <button onclick="redeemPackage()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer whitespace-nowrap">
+                  Ověřit a vydat
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button onclick="fillFirstWaitingPin('QR')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium border border-slate-200 transition cursor-pointer">
+                📷 Simulovat sken QR kódu (Happy path)
+              </button>
+              <button onclick="fillFirstWaitingPin('PIN')" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-medium border border-amber-200 transition cursor-pointer">
+                ⌨️ Nečitelný QR → předvyplnit PIN
+              </button>
+            </div>
+          </div>
+
+          <!-- Výsledek posledního výdeje / účtenka -->
+          <div id="pos-redeem-result" class="hidden mt-4 p-3.5 rounded-xl border text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Tabulka dnešních rezervací pro přehled testera -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Přehled rezervací v systému (Synchronizováno POS ↔ Mobilní aplikace)</h3>
+            <p class="text-xs text-slate-500">Zde vidíte vygenerované 4místné PINy zákazníků pro otestování výdeje i automatického storna.</p>
+          </div>
+          <span class="text-xs font-mono text-slate-500">Entita: Reservation</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 uppercase bg-slate-50">
+                <th class="py-2.5 px-3 rounded-tl-lg">ID Rezervace</th>
+                <th class="py-2.5 px-3">QR Token</th>
+                <th class="py-2.5 px-3">Záložní PIN</th>
+                <th class="py-2.5 px-3">Stav platby</th>
+                <th class="py-2.5 px-3">Stav vyzvednutí</th>
+                <th class="py-2.5 px-3 rounded-tr-lg text-right">Rychlá akce</th>
+              </tr>
+            </thead>
+            <tbody id="reservations-table-body" class="divide-y divide-slate-100">
+              <!-- Dynamicky generováno -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- KROK C: Simulace časových událostí a dokladů (ST-03, ST-04) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <span class="text-xs font-semibold uppercase tracking-wider text-purple-700 bg-purple-50 px-2.5 py-1 rounded-md">ST-03 & ST-04 • FR-08, FR-09, AK-05, AK-06</span>
+          <h3 class="text-base font-bold text-slate-900 mt-2">C) Simulace časovačů procesu (Timer Events)</h3>
+          <p class="text-xs text-slate-500 mb-4">
+            Ověřte, že storno 30 min před zavíračkou vrátí do nabídky <strong>pouze</strong> nevyzvednuté kusy (<code class="font-mono">WAITING</code>) a již vyzvednutých (<code class="font-mono">PICKED_UP</code>) se nedotkne.
+          </p>
+
+          <div class="space-y-3">
+            <button onclick="simulateLastMinuteCutoff()" class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs sm:text-sm shadow-sm transition cursor-pointer flex items-center justify-center gap-2">
+              ⏰ Simulovat čas: 30 min před zavíračkou (Last Minute storno)
+            </button>
+            <button onclick="simulateEndOfDayWriteOff()" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs sm:text-sm shadow-sm transition cursor-pointer flex items-center justify-center gap-2">
+              🌙 Simulovat čas: Po zavíračce (Automatický odpis v POS)
+            </button>
+          </div>
+        </div>
+
+        <!-- Vystavené účtenky a skladové odpisy (ReceiptRecord) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-bold text-slate-900">Pokladní účtenky a skladové odpisy</h3>
+            <span class="text-xs font-mono text-slate-500">Entita: ReceiptRecord</span>
+          </div>
+          <div id="receipts-list" class="space-y-2 max-h-48 overflow-y-auto pr-1 text-xs">
+            <!-- Dynamicky generováno -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ZÁLOŽKA 3: ZÁKAZNÍK — MOBILNÍ APLIKACE (UC-03, FR-05, FR-06, NFR-03)   -->
+    <!-- ===================================================================== -->
+    <section id="tab-panel-3" class="tab-panel hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Simulátor obrazovky mobilního telefonu -->
+        <div class="lg:col-span-5 flex justify-center">
+          <div class="w-full max-w-sm bg-slate-900 rounded-[2.5rem] p-3 shadow-xl border-4 border-slate-800">
+            <div class="bg-white rounded-[2rem] overflow-hidden min-h-[540px] flex flex-col justify-between">
+              <!-- Horní lišta mobilu -->
+              <div>
+                <div class="bg-emerald-600 text-white px-5 pt-5 pb-4">
+                  <div class="flex justify-between items-center text-[11px] opacity-80 mb-2">
+                    <span>20:15 • ZachraňJídlo App</span>
+                    <span>📶 🔋 100%</span>
+                  </div>
+                  <h3 class="font-bold text-base">Kavárna & Bistro Centrum</h3>
+                  <p class="text-xs text-emerald-100">Vyzvednutí dnes do 21:00</p>
+                </div>
+
+                <!-- Karta nabídky v aplikaci -->
+                <div class="p-4 space-y-4">
+                  <div id="mobile-no-offer" class="p-6 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-slate-500 text-xs space-y-2">
+                    <p class="text-2xl">🍽️</p>
+                    <p class="font-semibold text-slate-700">Zatím nejsou publikovány žádné přebytky</p>
+                    <p>Přejděte na záložku <strong>2. Obsluha podniku</strong> a potvrďte nabídku jedním kliknutím.</p>
+                  </div>
+
+                  <div id="mobile-offer-card" class="hidden rounded-2xl border border-slate-200 p-4 shadow-sm bg-white space-y-3">
+                    <div class="flex justify-between items-start gap-2">
+                      <div>
+                        <span id="mobile-offer-status-badge" class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 mb-1">
+                          PUBLIKOVÁNO
+                        </span>
+                        <h4 id="mobile-offer-title" class="font-bold text-slate-900 text-sm">Večerní sladký a slaný mix</h4>
+                        <p id="mobile-offer-weight" class="text-xs text-slate-500">Hmotnost: 450–550 g</p>
+                      </div>
+                      <div class="text-right">
+                        <span id="mobile-offer-orig" class="block text-xs text-slate-400 line-through">200 Kč</span>
+                        <span id="mobile-offer-price" class="text-lg font-extrabold text-emerald-600">100 Kč</span>
+                      </div>
+                    </div>
+
+                    <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl text-xs">
+                      <span class="text-slate-600">Zbývá volných balíčků:</span>
+                      <span id="mobile-offer-qty" class="font-bold text-slate-900 text-sm">5 ks</span>
+                    </div>
+
+                    <!-- Tlačítko rezervace -->
+                    <div id="mobile-reserve-box">
+                      <button id="btn-mobile-reserve" onclick="startCustomerReservation()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold text-sm transition cursor-pointer">
+                        Rezervovat balíček (1 ks)
+                      </button>
+                    </div>
+
+                    <!-- Krok platby (UC-03) -->
+                    <div id="mobile-payment-box" class="hidden p-3.5 rounded-xl bg-blue-50 border border-blue-200 space-y-2.5">
+                      <p class="text-xs font-bold text-blue-900">Kapacita uzamčena na 5 min (NFR-04). Dokončete platbu:</p>
+                      <button onclick="completeCustomerPayment(true)" class="w-full py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
+                        💳 Zaplatit online (Úspěšná platba)
+                      </button>
+                      <button onclick="completeCustomerPayment(false)" class="w-full py-2 px-3 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold cursor-pointer">
+                        ✕ Simulovat selhání platby (Výjimka A2)
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Aktivní voucher zákazníka (QR + 4místný PIN + Jas 100%) -->
+                  <div id="mobile-active-voucher" class="hidden rounded-2xl border-2 p-4 bg-white transition-all high-brightness-glow space-y-3">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[11px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md">
+                        ☀️ Jas displeje: 100 % (NFR-03)
+                      </span>
+                      <span id="voucher-status-pill" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">
+                        Čeká na vyzvednutí
+                      </span>
+                    </div>
+
+                    <div class="flex items-center gap-3 pt-1">
+                      <!-- Generovaný SVG QR kód -->
+                      <div class="w-20 h-20 bg-slate-900 rounded-xl p-2 flex items-center justify-center shrink-0">
+                        <svg viewBox="0 0 36 36" class="w-full h-full fill-white">
+                          <path d="M2 2h10v10H2V2zm2 2v6h6V4H4zm2 2h2v2H6V6zm18-4h10v10H24V2zm2 2v6h6V4h-6zm2 2h2v2h-2V6zM2 24h10v10H2V24zm2 2v6h6v-6H4zm2 2h2v2H6v-2zm10-22h4v4h-4V6zm0 8h4v6h-4v-6zm-6 2h4v4h-4v-4zm12 2h6v4h-6v-4zm-6 6h4v6h-4v-6zm6 4h4v6h-4v-6zm6-2h4v8h-4v-8z"/>
+                        </svg>
+                      </div>
+                      <div class="space-y-1">
+                        <p class="text-[11px] text-slate-500">Záložní kód při nečitelném QR:</p>
+                        <p id="voucher-pin-display" class="font-mono text-2xl font-extrabold tracking-widest text-slate-900">----</p>
+                        <p id="voucher-qr-token" class="font-mono text-[10px] text-slate-400">QR-XXXX</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-slate-50 border-t border-slate-200 px-5 py-3 text-center text-[11px] text-slate-400">
+                Ukažte tento kód obsluze u pokladny
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pravý sloupec: Historie objednávek zákazníka & Nápověda k testování -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md">UC-03 • FR-05, FR-06, NFR-04</span>
+            <h3 class="text-lg font-bold text-slate-900 mt-1">Moje objednávky (Vouchery zákazníka)</h3>
+            <p class="text-xs text-slate-500 mb-4">Kliknutím na voucher zobrazíte jeho QR kód a 4místný PIN na obrazovce telefonu vlevo.</p>
+
+            <div id="customer-vouchers-list" class="space-y-2.5 text-xs">
+              <!-- Dynamicky generováno -->
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
+            <h4 class="text-sm font-bold text-slate-900">Doporučený postup pro ověření (Testovací scénáře z Ú5)</h4>
+            <ol class="list-decimal list-inside text-xs text-slate-600 space-y-1.5">
+              <li><strong>Happy Path:</strong> Na záložce <em>2. Obsluha</em> klikněte na <em>Potvrdit a publikovat nabídku</em> → na záložce <em>3. Zákazník</em> klikněte na <em>Rezervovat</em> a <em>Zaplatit online</em> → vraťte se na záložku <em>2. Obsluha</em>, zadejte vygenerovaný PIN a klikněte na <em>Ověřit a vydat</em>.</li>
+              <li><strong>Výjimka 1 (Selhání platby):</strong> V mobilní aplikaci klikněte na <em>Rezervovat</em> a zvolte <em>Simulovat selhání platby</em>. Ověřte, že se rezervace zruší a kus se vrátí do nabídky.</li>
+              <li><strong>Výjimka 2 (Storno 30 min před zavíračkou):</strong> Vytvořte rezervaci, nechte ji ve stavu <em>Čeká na vyzvednutí</em> a na záložce <em>2. Obsluha</em> spusťte <em>30 min před zavíračkou</em>. Balíček se vrátí do nabídky jako <strong>Last Minute</strong>, zatímco již vyzvednuté kusy zůstanou nedotčené.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Spodní živá konzole API a stavových přechodů -->
+  <footer class="fixed bottom-0 inset-x-0 bg-slate-900 text-slate-200 border-t border-slate-700 z-40 shadow-2xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
+      <div class="flex items-center justify-between mb-1.5">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="text-xs font-mono font-semibold text-slate-300">Živý systémový log & simulace REST API (POS ↔ Mobilní aplikace)</span>
+        </div>
+        <button onclick="clearApiLog()" class="text-[11px] text-slate-400 hover:text-white underline cursor-pointer">Vymazat log</button>
+      </div>
+      <div id="api-console-log" class="font-mono text-[11px] bg-slate-950 rounded-lg p-2.5 h-24 overflow-y-auto space-y-1 border border-slate-800">
+        <!-- Dynamické logy -->
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // SDÍLENÝ STAV APLIKACE (ODPOVÍDÁ DATOVÝM ENTITÁM Z Ú5)
+    // =========================================================================
+    let state = {};
+
+    function getInitialState() {
+      return {
+        activeTab: 2, // Výchozí pohled: Pokladna POS
+        template: {
+          templateId: 'tpl-001',
+          name: 'Večerní sladký a slaný mix',
+          minWeightGrams: 450,
+          maxWeightGrams: 550,
+          originalValueCzk: 200,
+          salePriceCzk: 100,
+          isActive: true
+        },
+        unsoldWeightGrams: 2300, // 2300 / 450 = 5 balíčků (AK-01)
+        proposedQuantity: 5,
+        offer: null, // Bude naplněno po potvrzení obsluhou (SurplusOffer)
+        pendingReservationLock: false,
+        reservations: [], // Pole entit Reservation
+        selectedVoucherId: null,
+        receipts: [] // Pole entit ReceiptRecord
+      };
+    }
+
+    // =========================================================================
+    // INICIALIZACE A RESET DEMO DAT
+    // =========================================================================
+    function resetDemoData() {
+      state = getInitialState();
+      document.getElementById('packing-checklist-card').classList.add('hidden');
+      document.getElementById('pos-redeem-result').classList.add('hidden');
+      document.getElementById('pos-pin-input').value = '';
+      document.getElementById('tpl-error').classList.add('hidden');
+      document.getElementById('tpl-saved-badge').classList.add('hidden');
+
+      clearApiLog();
+      logApi('SYSTEM', 'Inicializace prototypu: Sklad POS = 2 300 g, aktivní šablona = "Večerní sladký a slaný mix" (450 g).');
+      logApi('ST-01', 'CRON 90 min před zavíračkou: Automaticky vypočten návrh 5 balíčků (FR-02).');
+      renderAll();
+      showToast('Demo data byla obnovena do výchozího stavu (2 300 g = 5 balíčků).', 'info');
+    }
+
+    // =========================================================================
+    // NAVIGACE A NOTIFIKACE
+    // =========================================================================
+    function switchTab(tabIndex) {
+      state.activeTab = tabIndex;
+      [1, 2, 3].forEach(i => {
+        const btn = document.getElementById(`tab-btn-${i}`);
+        const panel = document.getElementById(`tab-panel-${i}`);
+        if (i === tabIndex) {
+          btn.classList.add('border-emerald-600', 'text-emerald-700', 'bg-emerald-50/60');
+          btn.classList.remove('border-transparent', 'text-slate-600', 'hover:text-slate-900');
+          panel.classList.remove('hidden');
+        } else {
+          btn.classList.remove('border-emerald-600', 'text-emerald-700', 'bg-emerald-50/60');
+          btn.classList.add('border-transparent', 'text-slate-600', 'hover:text-slate-900');
+          panel.classList.add('hidden');
+        }
+      });
+      renderAll();
+    }
+
+    function showToast(msg, type = 'success') {
+      const banner = document.getElementById('toast-banner');
+      const text = document.getElementById('toast-message');
+      banner.className = 'mb-5 p-4 rounded-xl border text-sm font-medium flex items-center justify-between shadow-sm transition-all';
+      if (type === 'error') {
+        banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+      } else if (type === 'warning') {
+        banner.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-900');
+      } else if (type === 'info') {
+        banner.classList.add('bg-blue-50', 'border-blue-200', 'text-blue-800');
+      } else {
+        banner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+      }
+      text.textContent = msg;
+      banner.classList.remove('hidden');
+    }
+
+    function hideToast() {
+      document.getElementById('toast-banner').classList.add('hidden');
+    }
+
+    function logApi(tag, message) {
+      const consoleEl = document.getElementById('api-console-log');
+      const now = new Date().toLocaleTimeString('cs-CZ');
+      const line = document.createElement('div');
+      let tagColor = 'text-emerald-400';
+      if (tag.includes('ERR') || tag.includes('STORNO')) tagColor = 'text-rose-400';
+      if (tag.includes('POST') || tag.includes('API')) tagColor = 'text-sky-400';
+      if (tag.includes('ST-')) tagColor = 'text-amber-400';
+
+      line.innerHTML = `<span class="text-slate-500">[${now}]</span> <span class="${tagColor} font-bold">[${tag}]</span> <span>${message}</span>`;
+      consoleEl.appendChild(line);
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+    }
+
+    function clearApiLog() {
+      document.getElementById('api-console-log').innerHTML = '';
+    }
+
+    // =========================================================================
+    // TAB 1: VEDOUCÍ PROVOZOVNY (UC-01, FR-01)
+    // =========================================================================
+    function saveTemplate(event) {
+      event.preventDefault();
+      const name = document.getElementById('tpl-name').value.trim();
+      const minW = parseInt(document.getElementById('tpl-min-weight').value, 10);
+      const maxW = parseInt(document.getElementById('tpl-max-weight').value, 10);
+      const origP = parseFloat(document.getElementById('tpl-orig-price').value);
+      const saleP = parseFloat(document.getElementById('tpl-sale-price').value);
+
+      const errEl = document.getElementById('tpl-error');
+      const savedBadge = document.getElementById('tpl-saved-badge');
+      errEl.classList.add('hidden');
+      savedBadge.classList.add('hidden');
+
+      // Validace (UC-01 A1)
+      if (!name || minW <= 0 || maxW < minW || origP <= 0 || saleP <= 0) {
+        errEl.textContent = 'Chyba validace: Gramáž i ceny musí být kladná čísla a maximální gramáž nesmí být menší než minimální.';
+        errEl.classList.remove('hidden');
+        logApi('ERR-UC01', 'Uložení šablony zamítnuto (nevalidní gramáž nebo cena).');
+        return;
+      }
+      if (saleP >= origP) {
+        errEl.textContent = 'Chyba validace: Zlevněná prodejní cena musí být nižší než původní plná hodnota balíčku.';
+        errEl.classList.remove('hidden');
+        logApi('ERR-UC01', 'Uložení šablony zamítnuto (prodejní cena >= původní cena).');
+        return;
+      }
+
+      state.template = {
+        ...state.template,
+        name,
+        minWeightGrams: minW,
+        maxWeightGrams: maxW,
+        originalValueCzk: origP,
+        salePriceCzk: saleP
+      };
+
+      // Přepočet návrhu v POS dle nové gramáže
+      state.proposedQuantity = Math.floor(state.unsoldWeightGrams / minW);
+      savedBadge.classList.remove('hidden');
+      logApi('UC-01', `Šablona "${name}" (${minW}–${maxW} g, ${saleP} Kč) uložena v POS.`);
+      showToast('Gramážní a cenová šablona byla úspěšně aktualizována.', 'success');
+      renderAll();
+    }
+
+    // =========================================================================
+    // TAB 2: OBSLUHA PODNIKU — POKLADNA POS (UC-02, UC-04, ST-01..04)
+    // =========================================================================
+    function updateUnsoldWeight(val) {
+      state.unsoldWeightGrams = parseInt(val, 10);
+      state.proposedQuantity = Math.floor(state.unsoldWeightGrams / state.template.minWeightGrams);
+      renderPosTab();
+    }
+
+    function adjustProposedQty(delta) {
+      const next = state.proposedQuantity + delta;
+      if (next >= 0) {
+        state.proposedQuantity = next;
+        renderPosTab();
+      }
+    }
+
+    function publishOfferToApp() {
+      if (state.proposedQuantity <= 0) {
+        state.offer = null;
+        document.getElementById('packing-checklist-card').classList.add('hidden');
+        logApi('UC-02-A2', 'Počet balíčků = 0. Proces ukončen bez publikace přebytků.');
+        showToast('Počet přebytků je 0 — nabídka nebyla publikována.', 'warning');
+        renderAll();
+        return;
+      }
+
+      const offerId = 'OFF-' + Math.floor(1000 + Math.random() * 9000);
+      state.offer = {
+        offerId,
+        templateName: state.template.name,
+        minWeightGrams: state.template.minWeightGrams,
+        maxWeightGrams: state.template.maxWeightGrams,
+        originalValueCzk: state.template.originalValueCzk,
+        salePriceCzk: state.template.salePriceCzk,
+        totalQuantity: state.proposedQuantity,
+        availableQuantity: state.proposedQuantity,
+        status: 'PUBLISHED' // PUBLISHED | LAST_MINUTE | CLOSED
+      };
+
+      // Zobrazení instrukcí pro kompletaci (FR-04)
+      const checklistCard = document.getElementById('packing-checklist-card');
+      const checklistText = document.getElementById('packing-checklist-text');
+      checklistText.textContent = `Zabalte přesně ${state.proposedQuantity} ks balíčků kategorie „${state.template.name}“ o hmotnosti ${state.template.minWeightGrams}–${state.template.maxWeightGrams} g na krabičku.`;
+      checklistCard.classList.remove('hidden');
+
+      logApi('POST /api/offers', `200 OK — Publikováno ${state.proposedQuantity} ks (${state.template.name}, ${state.template.salePriceCzk} Kč) do mobilní aplikace.`);
+      showToast(`Nabídka (${state.proposedQuantity} ks) byla potvrzena a odeslána do mobilní aplikace!`, 'success');
+      renderAll();
+    }
+
+    function fillFirstWaitingPin(mode) {
+      const waiting = state.reservations.find(r => r.paymentStatus === 'PAID' && r.pickupStatus === 'WAITING');
+      if (!waiting) {
+        showToast('Žádná objednávka nečeká na vyzvednutí. Nejprve vytvořte rezervaci v záložce 3. Zákazník.', 'warning');
+        return;
+      }
+      const input = document.getElementById('pos-pin-input');
+      if (mode === 'QR') {
+        input.value = waiting.qrToken;
+        logApi('POS-SCAN', `Optická čtečka načetla QR token: ${waiting.qrToken}`);
+      } else {
+        input.value = waiting.backupPin;
+        logApi('UC-04-A1', `QR kód nečitelný → obsluha zadává 4místný záložní PIN: ${waiting.backupPin}`);
+      }
+    }
+
+    function redeemPackage(directCode = null) {
+      const code = (directCode || document.getElementById('pos-pin-input').value).trim().toUpperCase();
+      const resultEl = document.getElementById('pos-redeem-result');
+
+      if (!code) {
+        showToast('Zadejte 4místný PIN nebo naskenujte QR kód zákazníka.', 'warning');
+        return;
+      }
+
+      const reservation = state.reservations.find(
+        r => r.backupPin === code || r.qrToken.toUpperCase() === code
+      );
+
+      // Výjimka UC-04 A2: neplatný nebo již uplatněný kód
+      if (!reservation || reservation.paymentStatus !== 'PAID' || reservation.pickupStatus !== 'WAITING') {
+        resultEl.className = 'mt-4 p-3.5 rounded-xl border bg-rose-50 border-rose-200 text-rose-800 text-xs font-medium';
+        resultEl.innerHTML = `<strong>✕ Výdej zamítnut:</strong> Kód <code class="font-mono font-bold">${code}</code> nebyl nalezen, platba propadla nebo již byl balíček vydán.`;
+        resultEl.classList.remove('hidden');
+        logApi('ERR-UC04', `Neúspěšný pokus o výdej pro kód "${code}" (neplatný nebo již uplatněný).`);
+        showToast('Kód nenalezen nebo již byl uplatněn!', 'error');
+        return;
+      }
+
+      // Úspěšný výdej (Happy path / PIN)
+      reservation.pickupStatus = 'PICKED_UP';
+      reservation.pickedUpAt = new Date().toLocaleTimeString('cs-CZ');
+
+      const receipt = {
+        recordId: 'UCT-' + Math.floor(10000 + Math.random() * 90000),
+        reservationId: reservation.reservationId,
+        type: 'SALE_RECEIPT',
+        amountCzk: state.offer ? state.offer.salePriceCzk : state.template.salePriceCzk,
+        itemsCount: 1,
+        issuedAt: reservation.pickedUpAt
+      };
+      state.receipts.unshift(receipt);
+
+      document.getElementById('pos-pin-input').value = '';
+      resultEl.className = 'mt-4 p-3.5 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-900 text-xs space-y-1';
+      resultEl.innerHTML = `
+        <p class="font-bold text-sm">✓ Balíček úspěšně vydán zákazníkovi!</p>
+        <p>Rezervace: <code class="font-mono">${reservation.reservationId}</code> (PIN: <strong>${reservation.backupPin}</strong>) → stav <code class="font-mono font-bold">PICKED_UP</code></p>
+        <p>Vystavena pokladní účtenka: <code class="font-mono font-bold">${receipt.recordId}</code> (${receipt.amountCzk} Kč)</p>
+      `;
+      resultEl.classList.remove('hidden');
+
+      logApi('UC-04', `Výdej dokončen (PIN ${reservation.backupPin}). Stav = PICKED_UP, účtenka ${receipt.recordId}.`);
+      showToast(`Balíček (PIN ${reservation.backupPin}) byl vydán a účtenka vytištěna.`, 'success');
+      renderAll();
+    }
+
+    // ST-03: Automatické storno 30 min před zavíračkou (pouze WAITING!)
+    function simulateLastMinuteCutoff() {
+      if (!state.offer) {
+        showToast('Neexistuje žádná publikovaná nabídka pro vyhodnocení časovače.', 'warning');
+        return;
+      }
+
+      const unpicked = state.reservations.filter(
+        r => r.paymentStatus === 'PAID' && r.pickupStatus === 'WAITING'
+      );
+
+      if (unpicked.length === 0) {
+        state.offer.status = 'LAST_MINUTE';
+        logApi('ST-03', 'Timer 30 min před zavíračkou: Žádné nevyzvednuté rezervace (WAITING) nenalezeny. Vyzvednuté kusy zůstaly nedotčeny.');
+        showToast('Kontrola 30 min před zavíračkou proběhla: žádné nevyzvednuté rezervace ke stornu.', 'info');
+        renderAll();
+        return;
+      }
+
+      unpicked.forEach(r => {
+        r.pickupStatus = 'EXPIRED_RELISTED';
+        r.paymentStatus = 'FORFEITED';
+      });
+
+      state.offer.availableQuantity += unpicked.length;
+      state.offer.status = 'LAST_MINUTE';
+
+      logApi('ST-03-STORNO', `30 min před zavíračkou: Stornováno ${unpicked.length} nevyzvednutých rezervací (WAITING → EXPIRED_RELISTED) a vráceno do Last Minute nabídky.`);
+      showToast(`Stornováno ${unpicked.length} nevyzvednutých balíčků a vráceno zpět do Last Minute nabídky!`, 'warning');
+      renderAll();
+    }
+
+    // ST-04: Automatický odpis po zavíračce
+    function simulateEndOfDayWriteOff() {
+      if (!state.offer || state.offer.status === 'CLOSED') {
+        showToast('Nabídka je již uzavřena nebo nebyla publikována.', 'warning');
+        return;
+      }
+
+      // Případné zbývající nevyzvednuté kusy také propadnou
+      const stillWaiting = state.reservations.filter(r => r.pickupStatus === 'WAITING');
+      stillWaiting.forEach(r => {
+        r.pickupStatus = 'EXPIRED_RELISTED';
+        r.paymentStatus = 'FORFEITED';
+      });
+
+      const unsoldCount = state.offer.availableQuantity + stillWaiting.length;
+      state.offer.availableQuantity = 0;
+      state.offer.status = 'CLOSED';
+
+      if (unsoldCount > 0) {
+        const writeOff = {
+          recordId: 'ODP-' + Math.floor(10000 + Math.random() * 90000),
+          reservationId: null,
+          type: 'WASTE_WRITEOFF',
+          amountCzk: unsoldCount * state.offer.salePriceCzk,
+          itemsCount: unsoldCount,
+          issuedAt: new Date().toLocaleTimeString('cs-CZ')
+        };
+        state.receipts.unshift(writeOff);
+        logApi('POST /api/pos/odpis', `ST-04: Nabídka uzavřena. Automatický skladový odpis ${unsoldCount} neprodaných ks (${writeOff.recordId}).`);
+        showToast(`Provoz uzavřen. Proveden automatický skladový odpis ${unsoldCount} ks.`, 'info');
+      } else {
+        logApi('POST /api/pos/odpis', 'ST-04: Nabídka uzavřena. Všechny balíčky byly vyprodány a vyzvednuty (0 ks k odpisu).');
+        showToast('Provoz uzavřen. Všechny balíčky byly úspěšně prodány (nulový odpad)!', 'success');
+      }
+      renderAll();
+    }
+
+    // =========================================================================
+    // TAB 3: ZÁKAZNÍK — MOBILNÍ APLIKACE (UC-03, FR-05, FR-06, NFR-04)
+    // =========================================================================
+    function startCustomerReservation() {
+      if (!state.offer || state.offer.availableQuantity <= 0 || state.offer.status === 'CLOSED') {
+        showToast('Balíček již není dostupný.', 'error');
+        return;
+      }
+      // Atomické uzamčení 1 kusu kapacity (NFR-04)
+      state.offer.availableQuantity -= 1;
+      state.pendingReservationLock = true;
+      logApi('NFR-04-LOCK', `Zákazník uzamkl 1 balíček k platbě. Zbývající volná kapacita: ${state.offer.availableQuantity} ks.`);
+      renderAll();
+    }
+
+    function completeCustomerPayment(isSuccess) {
+      if (!state.pendingReservationLock) return;
+      state.pendingReservationLock = false;
+
+      if (!isSuccess) {
+        // Výjimka UC-03 A2: selhání platby → uvolnění kapacity
+        if (state.offer) state.offer.availableQuantity += 1;
+        logApi('UC-03-A2', 'Online platba selhala. Rezervace zrušena a 1 balíček vrácen zpět do nabídky.');
+        showToast('Platba se nezdařila. Rezervace byla zrušena a balíček uvolněn.', 'error');
+        renderAll();
+        return;
+      }
+
+      // Úspěšná platba → generování QR + 4místného PINu (FR-06)
+      const pin = String(Math.floor(1000 + Math.random() * 9000));
+      const resId = 'REZ-' + Math.floor(100 + Math.random() * 900);
+      const qrToken = 'QR-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+
+      const newReservation = {
+        reservationId: resId,
+        offerName: state.offer.templateName,
+        priceCzk: state.offer.salePriceCzk,
+        qrToken,
+        backupPin: pin,
+        paymentStatus: 'PAID',
+        pickupStatus: 'WAITING',
+        createdAt: new Date().toLocaleTimeString('cs-CZ'),
+        pickedUpAt: null
+      };
+
+      state.reservations.unshift(newReservation);
+      state.selectedVoucherId = resId;
+
+      logApi('UC-03-PAID', `Platba potvrzena. Vygenerován QR (${qrToken}) a 4místný PIN: ${pin} (jas displeje 100 %).`);
+      showToast(`Zaplaceno! Váš záložní PIN kód pro vyzvednutí je ${pin}.`, 'success');
+      renderAll();
+    }
+
+    function selectCustomerVoucher(resId) {
+      state.selectedVoucherId = resId;
+      renderCustomerTab();
+    }
+
+    // =========================================================================
+    // VYKRESLENÍ CELÉHO UI
+    // =========================================================================
+    function renderAll() {
+      renderHeaderStatus();
+      renderTemplateTab();
+      renderPosTab();
+      renderCustomerTab();
+    }
+
+    function renderHeaderStatus() {
+      const badge = document.getElementById('global-status-badge');
+      if (!state.offer) {
+        badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200';
+        badge.textContent = 'Stav nabídky: Nepublikováno (DRAFT)';
+      } else if (state.offer.status === 'PUBLISHED') {
+        badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200';
+        badge.textContent = `Publikováno: ${state.offer.availableQuantity}/${state.offer.totalQuantity} ks volných`;
+      } else if (state.offer.status === 'LAST_MINUTE') {
+        badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200';
+        badge.textContent = `Last Minute: ${state.offer.availableQuantity} ks volných`;
+      } else {
+        badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-white';
+        badge.textContent = 'Nabídka uzavřena (CLOSED)';
+      }
+    }
+
+    function renderTemplateTab() {
+      document.getElementById('tpl-name').value = state.template.name;
+      document.getElementById('tpl-min-weight').value = state.template.minWeightGrams;
+      document.getElementById('tpl-max-weight').value = state.template.maxWeightGrams;
+      document.getElementById('tpl-orig-price').value = state.template.originalValueCzk;
+      document.getElementById('tpl-sale-price').value = state.template.salePriceCzk;
+
+      document.getElementById('preview-tpl-name').textContent = state.template.name;
+      document.getElementById('preview-tpl-weight').textContent = `${state.template.minWeightGrams}–${state.template.maxWeightGrams} g`;
+      document.getElementById('preview-tpl-orig').textContent = `${state.template.originalValueCzk} Kč`;
+      document.getElementById('preview-tpl-sale').textContent = `${state.template.salePriceCzk} Kč`;
+    }
+
+    function renderPosTab() {
+      document.getElementById('pos-unsold-slider').value = state.unsoldWeightGrams;
+      document.getElementById('pos-unsold-label').textContent = `${state.unsoldWeightGrams.toLocaleString('cs-CZ')} g`;
+      document.getElementById('pos-min-w-ref').textContent = state.template.minWeightGrams;
+      document.getElementById('pos-proposed-qty').textContent = state.proposedQuantity;
+
+      // Tabulka rezervací
+      const tbody = document.getElementById('reservations-table-body');
+      if (state.reservations.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-slate-400">Zatím nebyly vytvořeny žádné rezervace.</td></tr>`;
+      } else {
+        tbody.innerHTML = state.reservations.map(r => {
+          let pickupBadge = '';
+          if (r.pickupStatus === 'WAITING') {
+            pickupBadge = `<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-semibold">WAITING (Čeká)</span>`;
+          } else if (r.pickupStatus === 'PICKED_UP') {
+            pickupBadge = `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">PICKED_UP (${r.pickedUpAt})</span>`;
+          } else {
+            pickupBadge = `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-semibold">EXPIRED_RELISTED</span>`;
+          }
+
+          const payBadge = r.paymentStatus === 'PAID'
+            ? `<span class="text-emerald-700 font-semibold">PAID</span>`
+            : `<span class="text-rose-700 font-semibold">FORFEITED</span>`;
+
+          const actionBtn = r.pickupStatus === 'WAITING'
+            ? `<button onclick="redeemPackage('${r.backupPin}')" class="px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer">Vydat (PIN)</button>`
+            : `<span class="text-slate-400">—</span>`;
+
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 px-3 font-mono font-medium">${r.reservationId}</td>
+              <td class="py-2.5 px-3 font-mono text-slate-500">${r.qrToken}</td>
+              <td class="py-2.5 px-3 font-mono font-bold text-sm text-slate-900">${r.backupPin}</td>
+              <td class="py-2.5 px-3">${payBadge}</td>
+              <td class="py-2.5 px-3">${pickupBadge}</td>
+              <td class="py-2.5 px-3 text-right">${actionBtn}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Účtenky a odpisy
+      const receiptsEl = document.getElementById('receipts-list');
+      if (state.receipts.length === 0) {
+        receiptsEl.innerHTML = `<p class="text-slate-400 py-2">Zatím nebyly vystaveny žádné pokladní doklady ani odpisy.</p>`;
+      } else {
+        receiptsEl.innerHTML = state.receipts.map(rec => {
+          const isSale = rec.type === 'SALE_RECEIPT';
+          return `
+            <div class="p-2.5 rounded-xl border ${isSale ? 'bg-emerald-50/60 border-emerald-200' : 'bg-slate-100 border-slate-200'} flex justify-between items-center">
+              <div>
+                <span class="font-mono font-bold">${rec.recordId}</span>
+                <span class="ml-1.5 font-semibold ${isSale ? 'text-emerald-800' : 'text-slate-700'}">
+                  ${isSale ? 'Pokladní účtenka (Prodej)' : 'Skladový odpis (Neprodáno)'}
+                </span>
+                <span class="block text-[11px] text-slate-500">Čas: ${rec.issuedAt} • Počet kusů: ${rec.itemsCount} ks</span>
+              </div>
+              <span class="font-mono font-bold">${rec.amountCzk} Kč</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderCustomerTab() {
+      const noOfferEl = document.getElementById('mobile-no-offer');
+      const offerCardEl = document.getElementById('mobile-offer-card');
+      const reserveBox = document.getElementById('mobile-reserve-box');
+      const paymentBox = document.getElementById('mobile-payment-box');
+      const reserveBtn = document.getElementById('btn-mobile-reserve');
+
+      if (!state.offer) {
+        noOfferEl.classList.remove('hidden');
+        offerCardEl.classList.add('hidden');
+      } else {
+        noOfferEl.classList.add('hidden');
+        offerCardEl.classList.remove('hidden');
+
+        document.getElementById('mobile-offer-title').textContent = state.offer.templateName;
+        document.getElementById('mobile-offer-weight').textContent = `Hmotnost: ${state.offer.minWeightGrams}–${state.offer.maxWeightGrams} g`;
+        document.getElementById('mobile-offer-orig').textContent = `${state.offer.originalValueCzk} Kč`;
+        document.getElementById('mobile-offer-price').textContent = `${state.offer.salePriceCzk} Kč`;
+        document.getElementById('mobile-offer-qty').textContent = `${state.offer.availableQuantity} ks`;
+
+        const statusBadge = document.getElementById('mobile-offer-status-badge');
+        if (state.offer.status === 'LAST_MINUTE') {
+          statusBadge.className = 'inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 mb-1';
+          statusBadge.textContent = '⚡ LAST MINUTE DOPRODEJ';
+        } else if (state.offer.status === 'CLOSED') {
+          statusBadge.className = 'inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700 mb-1';
+          statusBadge.textContent = 'UZAVŘENO';
+        } else {
+          statusBadge.className = 'inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 mb-1';
+          statusBadge.textContent = 'PUBLIKOVÁNO';
+        }
+
+        if (state.pendingReservationLock) {
+          reserveBox.classList.add('hidden');
+          paymentBox.classList.remove('hidden');
+        } else {
+          reserveBox.classList.remove('hidden');
+          paymentBox.classList.add('hidden');
+          if (state.offer.status === 'CLOSED') {
+            reserveBtn.disabled = true;
+            reserveBtn.textContent = 'Prodej pro dnešek ukončen';
+          } else if (state.offer.availableQuantity <= 0) {
+            reserveBtn.disabled = true;
+            reserveBtn.textContent = 'Vyprodáno (0 ks)';
+          } else {
+            reserveBtn.disabled = false;
+            reserveBtn.textContent = `Rezervovat balíček (${state.offer.salePriceCzk} Kč)`;
+          }
+        }
+      }
+
+      // Aktivní voucher v telefonu
+      const voucherBox = document.getElementById('mobile-active-voucher');
+      const activeVoucher = state.reservations.find(r => r.reservationId === state.selectedVoucherId) || state.reservations[0];
+
+      if (!activeVoucher) {
+        voucherBox.classList.add('hidden');
+      } else {
+        voucherBox.classList.remove('hidden');
+        document.getElementById('voucher-pin-display').textContent = activeVoucher.backupPin;
+        document.getElementById('voucher-qr-token').textContent = activeVoucher.qrToken;
+
+        const pill = document.getElementById('voucher-status-pill');
+        if (activeVoucher.pickupStatus === 'WAITING') {
+          pill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800';
+          pill.textContent = 'Čeká na vyzvednutí';
+        } else if (activeVoucher.pickupStatus === 'PICKED_UP') {
+          pill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+          pill.textContent = '✓ Vyzvednuto';
+        } else {
+          pill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800';
+          pill.textContent = 'Propadlo (Last Minute)';
+        }
+      }
+
+      // Seznam objednávek vpravo
+      const listEl = document.getElementById('customer-vouchers-list');
+      if (state.reservations.length === 0) {
+        listEl.innerHTML = `<p class="text-slate-400">Zatím nemáte žádné objednávky. Klikněte na „Rezervovat balíček“ v mobilu vlevo.</p>`;
+      } else {
+        listEl.innerHTML = state.reservations.map(r => {
+          const isSelected = activeVoucher && activeVoucher.reservationId === r.reservationId;
+          return `
+            <div onclick="selectCustomerVoucher('${r.reservationId}')" class="p-3 rounded-xl border ${isSelected ? 'border-emerald-500 bg-emerald-50/50' : 'border-slate-200 hover:bg-slate-50'} flex items-center justify-between cursor-pointer transition">
+              <div>
+                <span class="font-bold text-slate-900">${r.offerName}</span>
+                <span class="block text-[11px] text-slate-500 font-mono">ID: ${r.reservationId} • PIN: <strong>${r.backupPin}</strong> • ${r.createdAt}</span>
+              </div>
+              <span class="font-semibold ${r.pickupStatus === 'PICKED_UP' ? 'text-emerald-700' : r.pickupStatus === 'WAITING' ? 'text-blue-700' : 'text-rose-700'}">
+                ${r.pickupStatus === 'PICKED_UP' ? 'Vyzvednuto' : r.pickupStatus === 'WAITING' ? 'Aktivní voucher' : 'Propadlo'}
+              </span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // Spuštění při načtení stránky
+    window.onload = function () {
+      resetDemoData();
+      switchTab(2);
+    };
+  </script>
+</body>
+</html>
